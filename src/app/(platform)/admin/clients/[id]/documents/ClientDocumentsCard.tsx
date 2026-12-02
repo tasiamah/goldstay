@@ -31,8 +31,13 @@ export async function ClientDocumentsCard({ clientId }: { clientId: string }) {
       createdAt: true,
       uploadedBy: true,
       storagePath: true,
+      verifiedAt: true,
     },
   });
+
+  const unverified = documents.filter(
+    (d) => !d.verifiedAt && d.storagePath !== "pending",
+  ).length;
 
   return (
     <div className="rounded-lg border border-stone-200 bg-white p-6">
@@ -42,22 +47,20 @@ export async function ClientDocumentsCard({ clientId }: { clientId: string }) {
             Client documents
           </h3>
           <p className="mt-1 text-sm text-stone-500">
-            Identity (passport / national ID), proof of payout account,
-            and any KYC artefacts. These belong to the person, not a
-            single property.
+            Identity (passport / national ID), proof of payout account, and any
+            KYC artefacts. These belong to the person, not a single property.
           </p>
         </div>
         <span className="text-xs uppercase tracking-wider text-stone-500">
-          {documents.length}{" "}
-          {documents.length === 1 ? "doc" : "docs"}
+          {documents.length} {documents.length === 1 ? "doc" : "docs"}
+          {unverified > 0 ? ` · ${unverified} to verify` : ""}
         </span>
       </div>
 
       {documents.length === 0 ? (
         <p className="mt-5 rounded-md border border-dashed border-stone-300 bg-stone-50 p-5 text-sm text-stone-600">
-          No client documents on file yet. Upload at least one ID
-          document and a proof of payout account before scheduling
-          the first payout.
+          No client documents on file yet. Upload at least one ID document and a
+          proof of payout account before scheduling the first payout.
         </p>
       ) : (
         <ul className="mt-5 divide-y divide-stone-100">
@@ -67,7 +70,20 @@ export async function ClientDocumentsCard({ clientId }: { clientId: string }) {
               className="flex items-start justify-between gap-3 py-3"
             >
               <div>
-                <p className="text-sm font-medium text-stone-900">{d.title}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-medium text-stone-900">
+                    {d.title}
+                  </p>
+                  {d.verifiedAt ? (
+                    <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
+                      Verified
+                    </span>
+                  ) : d.storagePath !== "pending" ? (
+                    <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-800">
+                      Awaiting review
+                    </span>
+                  ) : null}
+                </div>
                 <p className="mt-0.5 text-xs text-stone-500">
                   {KIND_LABEL[d.kind] ?? d.kind} · uploaded{" "}
                   {d.createdAt.toLocaleDateString("en-GB", {
@@ -76,11 +92,19 @@ export async function ClientDocumentsCard({ clientId }: { clientId: string }) {
                     year: "numeric",
                   })}
                   {d.uploadedBy ? ` by ${d.uploadedBy}` : ""}
+                  {d.verifiedAt
+                    ? ` · verified ${d.verifiedAt.toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}`
+                    : ""}
                 </p>
               </div>
               <ClientDocumentRow
                 documentId={d.id}
                 ready={d.storagePath !== "pending"}
+                verified={Boolean(d.verifiedAt)}
               />
             </li>
           ))}

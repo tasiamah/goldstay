@@ -162,8 +162,8 @@ export function ClientDocumentUploader({ clientId }: { clientId: string }) {
           {busy ? "Uploading…" : "Upload client document"}
         </button>
         <p className="text-xs text-stone-500">
-          Goes to encrypted storage. Visible to the client via their
-          portal once uploaded.
+          Goes to encrypted storage. Visible to the client via their portal once
+          uploaded.
         </p>
       </div>
     </form>

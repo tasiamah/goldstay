@@ -5,14 +5,17 @@ import { useRouter } from "next/navigation";
 import {
   deleteClientDocumentAction,
   getClientDocumentDownloadUrlAction,
+  setClientDocumentVerifiedAction,
 } from "./actions";
 
 export function ClientDocumentRow({
   documentId,
   ready,
+  verified,
 }: {
   documentId: string;
   ready: boolean;
+  verified: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -42,6 +45,46 @@ export function ClientDocumentRow({
       ) : (
         <span className="text-xs text-stone-400">Uploading…</span>
       )}
+
+      {/* Verifying a file nobody has opened is the failure mode worth
+          designing against, so the control only appears once there is
+          something to download. */}
+      {ready ? (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              setError(null);
+              if (
+                verified &&
+                !window.confirm(
+                  "Mark this document unverified? The client will be told we are still reviewing it.",
+                )
+              ) {
+                return;
+              }
+              const r = await setClientDocumentVerifiedAction(
+                documentId,
+                !verified,
+              );
+              if (!r.ok) {
+                setError(r.error);
+                return;
+              }
+              router.refresh();
+            })
+          }
+          className={
+            verified
+              ? "text-xs text-stone-600 underline-offset-2 hover:text-stone-900 hover:underline disabled:opacity-50"
+              : "rounded-md bg-emerald-700 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+          }
+        >
+          {pending ? "Saving…" : verified ? "Un-verify" : "Verify"}
+        </button>
+      ) : null}
+
       <button
         type="button"
         disabled={pending}

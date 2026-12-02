@@ -126,6 +126,8 @@ export async function getAttentionQueue(
     failedFeedsTotal,
     clientsMissingPayoutMethod,
     clientsMissingPayoutMethodTotal,
+    unverifiedDocuments,
+    unverifiedDocumentsTotal,
     expiringLeases,
     expiringLeasesTotal,
     staleClients,
@@ -304,6 +306,37 @@ export async function getAttentionQueue(
         },
       },
     }),
+    // Client-attached uploads an operator has not stamped yet.
+    // Scoped to the two kinds the client portal promises to review;
+    // MANAGEMENT_AGREEMENT rows verify themselves on signing and
+    // OTHER is a catch-all nobody is waiting on. "pending" storage
+    // means the browser never finished the PUT, so there is no file
+    // to look at and it is not work.
+    prisma.document.findMany({
+      where: {
+        verifiedAt: null,
+        storagePath: { not: "pending" },
+        kind: { in: ["ID_DOCUMENT", "PROOF_OF_PAYOUT_ACCOUNT"] },
+        client: { is: { archivedAt: null, ...countryFilter } },
+      },
+      orderBy: { createdAt: "asc" },
+      take: PER_BUCKET_LIMIT,
+      select: {
+        id: true,
+        title: true,
+        createdAt: true,
+        clientId: true,
+        client: { select: { fullName: true, companyName: true } },
+      },
+    }),
+    prisma.document.count({
+      where: {
+        verifiedAt: null,
+        storagePath: { not: "pending" },
+        kind: { in: ["ID_DOCUMENT", "PROOF_OF_PAYOUT_ACCOUNT"] },
+        client: { is: { archivedAt: null, ...countryFilter } },
+      },
+    }),
     // Active leases whose endDate is between today and +60d. We
     // surface these so renewals are a planned conversation, not an
     // accidental month-to-month rollover. Open-ended leases
@@ -423,10 +456,7 @@ export async function getAttentionQueue(
     total: unsignedAgreementsTotal,
     items: unsignedAgreements.map((a) => ({
       id: a.id,
-      label: formatPropertyDisplayName(
-        a.property.name,
-        a.property.unitNumber,
-      ),
+      label: formatPropertyDisplayName(a.property.name, a.property.unitNumber),
       href: `/admin/properties/${a.property.id}/agreement`,
       hint: `${a.status === "SENT" ? "Sent · awaiting signature" : "Draft"} · ${formatClientDisplayName(a.property.client)}`,
     })),
@@ -487,6 +517,20 @@ export async function getAttentionQueue(
       label: formatClientDisplayName(o),
       href: `/admin/clients/${o.id}/payouts`,
       hint: `${o.email} · ${o.country === "KE" ? "Kenya" : "Ghana"}`,
+    })),
+  });
+
+  buckets.push({
+    key: "documents-awaiting-verification",
+    title: "Client documents awaiting verification",
+    description:
+      "IDs and proof-of-account uploads nobody has checked yet. The client is being shown \u201cpending verification\u201d until one of us opens the file and says otherwise.",
+    total: unverifiedDocumentsTotal,
+    items: unverifiedDocuments.map((d) => ({
+      id: d.id,
+      label: `${formatClientDisplayName(d.client!)} \u00b7 ${d.title}`,
+      href: `/admin/clients/${d.clientId}`,
+      hint: `Uploaded ${d.createdAt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} \u00b7 ${daysSince(d.createdAt)}d waiting`,
     })),
   });
 
@@ -668,9 +712,7 @@ export type OverviewKpis = {
   clientChurn: Delta;
 };
 
-export async function getOverviewKpis(
-  admin: AdminUser,
-): Promise<OverviewKpis> {
+export async function getOverviewKpis(admin: AdminUser): Promise<OverviewKpis> {
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -857,7 +899,10 @@ export async function getOverviewKpis(
     },
     avgDaysToConvert,
     properties: computeDelta(propertiesThisMonth, propertiesPriorMonth),
-    clientChurn: computeDelta(clientsChurnedThisMonth, clientsChurnedPriorMonth),
+    clientChurn: computeDelta(
+      clientsChurnedThisMonth,
+      clientsChurnedPriorMonth,
+    ),
   };
 }
 
@@ -890,8 +935,7 @@ export function computeDelta(current: number, prior: number): Delta {
     };
   }
   const pct = ((current - prior) / prior) * 100;
-  const direction: DeltaDirection =
-    pct > 0 ? "up" : pct < 0 ? "down" : "flat";
+  const direction: DeltaDirection = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
   return { current, prior, pct, direction };
 }
 
@@ -907,6 +951,15 @@ export function daysAgo(days: number, from: Date = new Date()): Date {
 export function daysUntil(target: Date, now: Date = new Date()): number {
   const ms = target.getTime() - now.getTime();
   return Math.max(0, Math.ceil(ms / (24 * 60 * 60 * 1000)));
+}
+
+// Whole days a document has been sitting unreviewed, rounded down so
+// one uploaded this morning reads "0d waiting" rather than claiming a
+// day has passed. The mirror of daysUntil, and pure for the same
+// reason.
+export function daysSince(from: Date, now: Date = new Date()): number {
+  const ms = now.getTime() - from.getTime();
+  return Math.max(0, Math.floor(ms / (24 * 60 * 60 * 1000)));
 }
 
 function entityHref(entity: string, id: string): string {

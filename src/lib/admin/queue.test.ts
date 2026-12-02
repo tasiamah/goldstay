@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeDelta,
   daysAgo,
+  daysSince,
   daysUntil,
   meanDaysBetween,
   unsyncedShortLetWhere,
@@ -112,6 +113,24 @@ describe("daysUntil", () => {
     const now = new Date("2026-05-01T12:00:00.000Z");
     const yesterday = new Date("2026-04-30T12:00:00.000Z");
     expect(daysUntil(yesterday, now)).toBe(0);
+  });
+});
+
+describe("daysSince", () => {
+  // Powers the "Nd waiting" hint on the documents-awaiting-
+  // verification bucket. Rounds the opposite way to daysUntil: an
+  // ID uploaded this morning has not been waiting a day, and saying
+  // it has would make a same-day upload look neglected.
+  it("rounds partial days down", () => {
+    const now = new Date("2026-05-01T23:00:00.000Z");
+    expect(daysSince(new Date("2026-05-01T06:00:00.000Z"), now)).toBe(0);
+    expect(daysSince(new Date("2026-04-26T06:00:00.000Z"), now)).toBe(5);
+  });
+
+  it("clamps to zero rather than going negative", () => {
+    const now = new Date("2026-05-01T12:00:00.000Z");
+    const tomorrow = new Date("2026-05-02T12:00:00.000Z");
+    expect(daysSince(tomorrow, now)).toBe(0);
   });
 });
 

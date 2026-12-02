@@ -86,7 +86,9 @@ export async function materialiseSignedAgreement(
   const money = (value: typeof agreement.startupCostsBudget) =>
     value === null ? null : formatMoney(value.toString(), currency);
 
-  const commissionPct = formatCommissionPct(agreement.commissionRate.toString());
+  const commissionPct = formatCommissionPct(
+    agreement.commissionRate.toString(),
+  );
   const earlyExitFeeFormatted = formatMoney(
     agreement.earlyExitFee.toString(),
     currency,
@@ -169,6 +171,13 @@ export async function materialiseSignedAgreement(
         storagePath: "pending",
         mimeType: "application/pdf",
         sizeBytes: pdfBuffer.byteLength,
+        // Verified on creation, as the Document schema has always
+        // said it should be: this PDF is rendered by us from a
+        // click-to-accept the client has already made, so there is
+        // no third-party file for an operator to check. Without it
+        // these sat alongside genuine uploads as "awaiting review"
+        // and nobody could tell the two apart.
+        verifiedAt: new Date(),
       },
     });
     const path = buildStoragePath({

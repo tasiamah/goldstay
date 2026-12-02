@@ -29,6 +29,7 @@ export type ClientKycSlotProps = {
     id: string;
     uploadedAt: Date;
     sizeBytes: number | null;
+    verifiedAt: Date | null;
   } | null;
 };
 
@@ -47,6 +48,7 @@ export function ClientKycSlot({
 
   const busy = uploading || pending;
   const hasUpload = Boolean(existing);
+  const isVerified = Boolean(existing?.verifiedAt);
   const showForm = !hasUpload || showReplace;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -115,7 +117,11 @@ export function ClientKycSlot({
           <h4 className="text-sm font-medium text-stone-900">{title}</h4>
           <p className="mt-0.5 text-xs text-stone-500">{description}</p>
         </div>
-        {hasUpload ? (
+        {isVerified ? (
+          <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
+            Verified
+          </span>
+        ) : hasUpload ? (
           <span className="inline-flex shrink-0 items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-800">
             Pending verification
           </span>
@@ -146,8 +152,12 @@ export function ClientKycSlot({
             .
           </p>
           <p className="mt-1 text-xs text-stone-500">
-            Pending verification from Goldstay. We&apos;ll email you as
-            soon as it&apos;s reviewed, usually within one working day.
+            {isVerified
+              ? `Checked and verified by Goldstay on ${existing!.verifiedAt!.toLocaleDateString(
+                  "en-GB",
+                  { day: "2-digit", month: "short", year: "numeric" },
+                )}. Nothing more to do here.`
+              : "Pending verification from Goldstay. This page updates as soon as it has been reviewed, usually within one working day."}
           </p>
           {!showReplace ? (
             <button
@@ -201,8 +211,8 @@ export function ClientKycSlot({
               </button>
             ) : null}
             <p className="text-[11px] text-stone-500">
-              PDF or image, up to 25 MB. Goldstay storage is encrypted
-              and never shared outside the verification team.
+              PDF or image, up to 25 MB. Goldstay storage is encrypted and never
+              shared outside the verification team.
             </p>
           </div>
         </form>

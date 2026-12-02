@@ -21,9 +21,35 @@ Which part to bump:
 
 ## [Unreleased]
 
+## [1.97.0] - 2026-12-02
+
+### Added
+
+- Client documents can now be verified. Each ID and proof-of-payout-account
+  upload on a client's page has a **Verify** button, and an un-verify link for
+  when a document turns out to be the wrong one or expires. The documents card
+  header counts how many are still waiting, and the admin dashboard queue has a
+  **Client documents awaiting verification** section listing them oldest first,
+  so an upload cannot sit unlooked-at without showing up somewhere.
+
+### Fixed
+
+- The client portal told every landlord their uploaded ID was "Pending
+  verification" regardless of whether anyone had looked at it, and promised an
+  email when it was reviewed. Nothing wrote the verification, and no such email
+  existed — so an ID uploaded on 18 November still read as pending two weeks
+  later, under a note saying review usually takes one working day. The portal
+  now reflects the real state, showing the date a document was verified, and no
+  longer promises an email that is not sent.
+- A signed management agreement's PDF is now recorded as verified at the moment
+  the client accepts it, which is what the schema always said should happen.
+  The thirteen agreements already on file were backfilled to their acceptance
+  dates, so agreements signed either side of this release read the same.
+
 ## [1.96.0] - 2026-11-06
 
 ### Added
+
 - The rental model can now be changed on an existing property. A **Rental
   model** panel on the property page switches between long-let, short-let and
   tenant finding, and reissues the management agreement on the new commercial
@@ -38,6 +64,7 @@ Which part to bump:
   different from what happens.
 
 ### Changed
+
 - The rental model was previously fixed at creation. The edit form showed it
   as "Locked" and told the operator to email support, which inside an internal
   tool meant nobody could change it, so correcting a wrong pick meant creating
@@ -4149,7 +4176,8 @@ today rather than reconstructing that history.
 - Audit log recording every mutating action, and a communication log recording
   every message sent to a client.
 
-[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.96.0...HEAD
+[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.97.0...HEAD
+[1.97.0]: https://github.com/tasiamah/goldstay/compare/v1.96.0...v1.97.0
 [1.96.0]: https://github.com/tasiamah/goldstay/compare/v1.95.0...v1.96.0
 [1.95.0]: https://github.com/tasiamah/goldstay/compare/v1.94.0...v1.95.0
 [1.94.0]: https://github.com/tasiamah/goldstay/compare/v1.93.1...v1.94.0
