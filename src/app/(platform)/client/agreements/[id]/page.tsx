@@ -33,6 +33,7 @@ import { signAgreementAction } from "./actions";
 import { SignAgreementForm } from "./SignAgreementForm";
 import { SharedWith } from "./SharedWith";
 import { formatPropertyDisplayName } from "@/lib/format-property";
+import { agreementStartDate } from "@/lib/agreements/start-date";
 
 export const dynamic = "force-dynamic";
 
@@ -95,7 +96,9 @@ export default async function ClientAgreementPage({
     agreement.earlyExitFee.toString(),
     currency,
   );
-  const commissionPct = formatCommissionPct(agreement.commissionRate.toString());
+  const commissionPct = formatCommissionPct(
+    agreement.commissionRate.toString(),
+  );
   const propertyDisplayName = formatPropertyDisplayName(
     agreement.property.name,
     agreement.property.unitNumber,
@@ -127,10 +130,11 @@ export default async function ClientAgreementPage({
     startupCostsBudgetFormatted: money(agreement.startupCostsBudget),
     operatingReserveFormatted: money(agreement.operatingReserve),
     reference: agreement.reference,
-    // The Start Date is when the agreement went out, not when it is
-    // being read, so a client revisiting the page next week still sees
-    // the date the contract was actually issued on.
-    startDate: agreement.sentAt ?? agreement.generatedAt,
+    // Whatever date an operator agreed with the landlord, falling back
+    // to the day the agreement went out — never to today, so a client
+    // revisiting the page next week sees the same contract they saw
+    // the first time. See lib/agreements/start-date.ts.
+    startDate: agreementStartDate(agreement),
     launchDate: agreement.property.launchedAt,
   });
 
@@ -227,8 +231,8 @@ export default async function ClientAgreementPage({
         </section>
       ) : agreement.status === "CANCELLED" ? (
         <section className="rounded-lg border border-stone-200 bg-stone-50 p-6 text-sm text-stone-700">
-          This agreement was cancelled by GoldStay. We will issue a fresh
-          copy shortly. Email{" "}
+          This agreement was cancelled by GoldStay. We will issue a fresh copy
+          shortly. Email{" "}
           <a
             href="mailto:hello@goldstay.co.ke"
             className="text-stone-900 underline-offset-2 hover:underline"
@@ -242,10 +246,9 @@ export default async function ClientAgreementPage({
         // and failing on click would just look like a bug.
         <section className="rounded-lg border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
           You are viewing this portal as{" "}
-          <span className="font-medium">{impersonation.clientLabel}</span>.
-          Only the client can accept their own agreement, so the accept
-          button is hidden here. Stop impersonating to return to your
-          admin session.
+          <span className="font-medium">{impersonation.clientLabel}</span>. Only
+          the client can accept their own agreement, so the accept button is
+          hidden here. Stop impersonating to return to your admin session.
         </section>
       ) : (
         <SignAgreementForm

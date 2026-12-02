@@ -37,6 +37,7 @@ import {
   shareUsability,
 } from "@/lib/agreements/share";
 import { formatPropertyDisplayName } from "@/lib/format-property";
+import { agreementStartDate } from "@/lib/agreements/start-date";
 import { launchedCityPhrase } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -78,7 +79,9 @@ export default async function SharedAgreementPage({
     agreement.earlyExitFee.toString(),
     currency,
   );
-  const commissionPct = formatCommissionPct(agreement.commissionRate.toString());
+  const commissionPct = formatCommissionPct(
+    agreement.commissionRate.toString(),
+  );
   const propertyDisplayName = formatPropertyDisplayName(
     property.name,
     property.unitNumber,
@@ -113,7 +116,7 @@ export default async function SharedAgreementPage({
     startupCostsBudgetFormatted: money(agreement.startupCostsBudget),
     operatingReserveFormatted: money(agreement.operatingReserve),
     reference: agreement.reference,
-    startDate: agreement.sentAt ?? agreement.generatedAt,
+    startDate: agreementStartDate(agreement),
     launchDate: property.launchedAt,
   });
 
@@ -142,14 +145,14 @@ export default async function SharedAgreementPage({
           or a draft, and whether they are being asked to sign it. */}
       <section className="mt-8 rounded-lg border border-gold-500/40 bg-gold-500/5 p-5">
         <p className="text-sm text-charcoal/85">
-          <span className="font-medium">{client.fullName}</span> asked us
-          to share this agreement with{" "}
+          <span className="font-medium">{client.fullName}</span> asked us to
+          share this agreement with{" "}
           <span className="font-medium">{recipient}</span>
           {share.recipientRelationship
             ? ` (${share.recipientRelationship})`
             : ""}{" "}
-          for review. This is a read-only copy of the agreement as it
-          currently stands.
+          for review. This is a read-only copy of the agreement as it currently
+          stands.
         </p>
         <p className="mt-3 text-sm text-charcoal/70">
           {isSigned
@@ -157,8 +160,8 @@ export default async function SharedAgreementPage({
             : `It has not been accepted yet. Only ${client.fullName} can accept it, and only from their own signed-in Goldstay portal, so there is nothing to sign on this page.`}
         </p>
         <p className="mt-3 text-xs text-charcoal/50">
-          Status {AGREEMENT_STATUS_LABEL[agreement.status].toLowerCase()} ·
-          link valid until{" "}
+          Status {AGREEMENT_STATUS_LABEL[agreement.status].toLowerCase()} · link
+          valid until{" "}
           {share.expiresAt.toLocaleDateString("en-GB", {
             day: "2-digit",
             month: "long",
@@ -231,8 +234,8 @@ export default async function SharedAgreementPage({
 
       <footer className="mt-10 border-t border-charcoal/10 pt-6 text-sm text-charcoal/60">
         <p>
-          Questions on any clause? Reply to the email that brought you
-          here, or write to{" "}
+          Questions on any clause? Reply to the email that brought you here, or
+          write to{" "}
           <a
             href="mailto:hello@goldstay.co.ke"
             className="underline underline-offset-2 hover:text-charcoal"

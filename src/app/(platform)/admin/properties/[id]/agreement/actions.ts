@@ -9,6 +9,11 @@ import {
   buildAgreementIssueData,
 } from "@/lib/agreements/issue";
 import { notifyClientOfAgreement } from "@/lib/agreements/notify";
+import {
+  agreementStartDate,
+  canSetStartDate,
+  parseAgreementStartDate,
+} from "@/lib/agreements/start-date";
 import { recordAudit } from "@/lib/audit";
 import { AGREEMENT_TEMPLATE_TITLE } from "@/lib/agreements/template";
 import { formatPropertyDisplayName } from "@/lib/format-property";
@@ -99,6 +104,101 @@ export async function reissueAgreementAction(
 }
 
 // ---------------------------------------------------------------------
+// The Start Date on the contract
+// ---------------------------------------------------------------------
+
+// Set, or clear, the date the agreement says it starts.
+//
+// Landlords ask for this — "can we make it the 19th of January" —
+// and before this the only way to honour it was to sit on the
+// agreement until that morning and issue it then, which also delays
+// the signature we are waiting for.
+//
+// Clearing it (an empty value) restores the default the contract has
+// always used: the day the agreement went out. That is a real
+// operation rather than a convenience, because it is the difference
+// between "we chose this date" and "nobody chose one".
+//
+// Only ever touches an unsigned agreement. canSetStartDate explains
+// why, and the admin form asks the same function, so the control is
+// not offered where the action would refuse it.
+export async function setAgreementStartDateAction(
+  agreementId: string,
+  rawDate: string,
+): Promise<AgreementAdminResult> {
+  const actor = await currentAuditActor();
+
+  const agreement = await prisma.managementAgreement.findUnique({
+    where: { id: agreementId },
+    select: {
+      id: true,
+      status: true,
+      startsOn: true,
+      sentAt: true,
+      generatedAt: true,
+      propertyId: true,
+      property: { select: { clientId: true } },
+    },
+  });
+  if (!agreement) return { ok: false, error: "Agreement not found." };
+
+  const editable = canSetStartDate(agreement.status);
+  if (!editable.allowed) return { ok: false, error: editable.reason };
+
+  let startsOn: Date | null = null;
+  if (rawDate.trim() !== "") {
+    const parsed = parseAgreementStartDate(rawDate);
+    if (!parsed.ok) return { ok: false, error: parsed.error };
+    startsOn = parsed.value;
+  }
+
+  const before = agreementStartDate(agreement);
+  await prisma.managementAgreement.update({
+    where: { id: agreementId },
+    data: { startsOn },
+  });
+  const after = agreementStartDate({ ...agreement, startsOn });
+
+  await recordAudit({
+    actor,
+    entity: "AGREEMENT",
+    entityId: agreementId,
+    action: "agreement.start_date_changed",
+    // Both dates, because the question anyone asks of this row later
+    // is "what did it say before", and the previous value is not
+    // recoverable from the agreement once it has been overwritten.
+    summary: startsOn
+      ? `Start date set to ${auditDate(after)} (was ${auditDate(before)})`
+      : `Start date reset to the issue date, ${auditDate(after)}`,
+    metadata: {
+      propertyId: agreement.propertyId,
+      clientId: agreement.property.clientId,
+      from: before.toISOString(),
+      to: after.toISOString(),
+      explicit: startsOn !== null,
+    },
+  });
+
+  // No email. The agreement is unsigned, both the client's copy and
+  // the shared read-only copy render the date live off this row, and
+  // a message for every correction during a back-and-forth about
+  // dates would train the client to ignore the one that matters.
+  revalidatePath(`/admin/properties/${agreement.propertyId}`);
+  revalidatePath(`/client/agreements/${agreementId}`);
+  revalidatePath(`/client/properties/${agreement.propertyId}`);
+  return { ok: true, agreementId };
+}
+
+function auditDate(date: Date): string {
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+// ---------------------------------------------------------------------
 // Sharing an agreement read-only with a third party
 // ---------------------------------------------------------------------
 
@@ -154,7 +254,9 @@ export async function shareAgreementAction(
   // best: they already reach it through the portal, and a share link
   // would give them a weaker view of their own agreement with no
   // accept button on it, which looks like a bug.
-  if (recipientEmail === normaliseRecipientEmail(agreement.property.client.email)) {
+  if (
+    recipientEmail === normaliseRecipientEmail(agreement.property.client.email)
+  ) {
     return {
       ok: false,
       error:

@@ -21,7 +21,35 @@ Which part to bump:
 
 ## [Unreleased]
 
-## [1.98.0] - 2026-12-02
+## [1.99.0] - 2026-12-02
+
+### Added
+
+- The start date on a management agreement can now be set by hand. A **Start
+  date** field on the property page's agreement card changes the date the
+  contract commences, so a landlord who asks to start on 19 January gets a
+  contract that says so.
+- Clearing the field restores the previous behaviour, which is the only
+  behaviour there has ever been: the contract starts the day it was issued.
+  The card distinguishes the two, because a date nobody chose and a date
+  agreed with the landlord should not look the same to whoever reads it next.
+
+### Fixed
+
+- Every contract printed "Start Date: the day we generated it", derived at
+  render time with nowhere to record anything else. The only way to honour a
+  requested date was to sit on the agreement until that morning and issue it
+  then — which also delays the signature the property is waiting on. Twenty-two
+  agreements are currently unsigned, the oldest issued on 4 September; each
+  would have commenced on its issue date had it been accepted today.
+
+### Changed
+
+- The start date is fixed once the client accepts. It is a term of an executed
+  contract and the countersigned PDF already states it, so editing it
+  afterwards would leave the portal and the signed document disagreeing. The
+  card says so and points at reissuing, which is the existing route for
+  changing terms a client has already agreed to.
 
 ### Added
 
@@ -4201,7 +4229,8 @@ today rather than reconstructing that history.
 - Audit log recording every mutating action, and a communication log recording
   every message sent to a client.
 
-[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.98.0...HEAD
+[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.99.0...HEAD
+[1.99.0]: https://github.com/tasiamah/goldstay/compare/v1.98.0...v1.99.0
 [1.98.0]: https://github.com/tasiamah/goldstay/compare/v1.97.0...v1.98.0
 [1.97.0]: https://github.com/tasiamah/goldstay/compare/v1.96.0...v1.97.0
 [1.96.0]: https://github.com/tasiamah/goldstay/compare/v1.95.0...v1.96.0

@@ -739,6 +739,16 @@ model ManagementAgreement {
 
   status AgreementStatus @default(DRAFT)
 
+  // The Start Date printed on the contract, when it is not simply the
+  // day the agreement went out. Null means "use sentAt ?? generatedAt",
+  // which is what every row printed before this column existed, so
+  // nothing needed backfilling.
+  //
+  // Stored at UTC midnight: it is a calendar date on a contract, not
+  // an instant. Only editable while the agreement is unsigned — once
+  // accepted it is a term of an executed contract and the fix is to
+  // reissue. See lib/agreements/start-date.ts.
+  startsOn    DateTime?
   // Lifecycle timestamps; null until the corresponding event happens.
   generatedAt DateTime  @default(now())
   sentAt      DateTime?

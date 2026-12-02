@@ -17,6 +17,7 @@ import {
 import { prisma } from "@/lib/db";
 import { AgreementDocument } from "./AgreementDocument";
 import { AGREEMENT_TEMPLATE_TITLE, renderAgreement } from "./template";
+import { agreementStartDate } from "./start-date";
 import { formatCommissionPct, formatMoney } from "./format";
 import { formatPropertyDisplayName } from "@/lib/format-property";
 
@@ -123,7 +124,7 @@ export async function materialiseSignedAgreement(
     startupCostsBudgetFormatted: money(agreement.startupCostsBudget),
     operatingReserveFormatted: money(agreement.operatingReserve),
     reference: agreement.reference,
-    startDate: agreement.sentAt ?? agreement.generatedAt,
+    startDate: agreementStartDate(agreement),
     launchDate: agreement.property.launchedAt,
   });
 

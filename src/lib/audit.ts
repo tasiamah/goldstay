@@ -30,7 +30,9 @@ export type RecordAuditInput = {
   metadata?: Prisma.InputJsonValue;
 };
 
-export async function recordAudit(input: RecordAuditInput): Promise<AuditEvent> {
+export async function recordAudit(
+  input: RecordAuditInput,
+): Promise<AuditEvent> {
   return prisma.auditEvent.create({
     data: {
       actorAdminId: input.actor.adminId ?? null,
@@ -105,9 +107,12 @@ const DEFAULT_SUMMARIES: Record<string, string> = {
   "transaction.archived": "Transaction archived",
   "document.uploaded": "Document uploaded",
   "document.deleted": "Document deleted",
+  "document.verified": "Document verified",
+  "document.unverified": "Document verification withdrawn",
   "agreement.issued": "Management agreement issued",
   "agreement.reissued": "Management agreement reissued",
   "agreement.signed": "Management agreement signed",
+  "agreement.start_date_changed": "Agreement start date changed",
   "agreement.reminder.sent": "Signature reminder sent",
   "agreement.reminder.escalated": "Unsigned agreement raised for a call",
   "ical.feed.added": "iCal feed connected",

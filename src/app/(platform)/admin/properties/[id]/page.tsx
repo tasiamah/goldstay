@@ -30,7 +30,13 @@ import {
 } from "@/components/OccupancyCalendar";
 import { IcalFeedManager } from "./ical/IcalFeedManager";
 import { ReissueAgreementButton } from "./agreement/ReissueButton";
+import { StartDateForm } from "./agreement/StartDateForm";
 import { SharePanel, type ShareRow } from "./agreement/SharePanel";
+import {
+  agreementStartDate,
+  canSetStartDate,
+  hasExplicitStartDate,
+} from "@/lib/agreements/start-date";
 import {
   AGREEMENT_STATUS_CLASSES,
   AGREEMENT_STATUS_LABEL,
@@ -619,6 +625,7 @@ export default async function PropertyDetailPage({
                 signingCapacity: a.signingCapacity,
                 template: a.template,
                 reference: a.reference,
+                startsOn: a.startsOn,
                 generatedAt: a.generatedAt,
                 sentAt: a.sentAt,
                 signedAt: a.signedAt,
@@ -857,6 +864,7 @@ type AgreementRow = {
   signingCapacity: SigningCapacity;
   template: AgreementTemplate;
   reference: string | null;
+  startsOn: Date | null;
   generatedAt: Date;
   sentAt: Date | null;
   signedAt: Date | null;
@@ -958,7 +966,33 @@ function AgreementCard({
               label="Signed as"
               value={SIGNING_CAPACITY_LABEL[current.signingCapacity]}
             />
+            <Term
+              label="Start date"
+              value={agreementStartDate(current).toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                timeZone: "UTC",
+              })}
+            />
           </dl>
+
+          {/* The date is a term of the contract, so it stops being
+              ours to edit the moment the client accepts. canSetStartDate
+              owns that rule and the server action asks it too, so the
+              form cannot be shown where saving would be refused. */}
+          {canSetStartDate(current.status).allowed ? (
+            <StartDateForm
+              agreementId={current.id}
+              effectiveStartDate={agreementStartDate(current)}
+              isExplicit={hasExplicitStartDate(current)}
+            />
+          ) : current.status === "SIGNED" ? (
+            <p className="text-xs text-stone-500">
+              Start date is part of the accepted contract. Reissue the agreement
+              to change it.
+            </p>
+          ) : null}
 
           {current.signingCapacity !== propertySigningCapacity ? (
             <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
