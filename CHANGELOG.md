@@ -21,6 +21,31 @@ Which part to bump:
 
 ## [Unreleased]
 
+## [1.98.0] - 2026-12-02
+
+### Added
+
+- Accepting a management agreement now sends the client a welcome email.
+  Acceptance was the one step in the whole agreement flow that sent them
+  nothing: we chase an unsigned agreement up to nine times and then went
+  silent the moment they said yes, with no confirmation and no copy of what
+  they had signed. One of the fourteen landlords who have accepted so far
+  never even had her PDF generated, because the only thing that triggers it is
+  opening a page nobody had sent her a link to.
+- The email carries the acceptance record — the agreement title, reference,
+  who accepted it and when, and the acceptance receipt — so the client holds
+  proof of the contract in their inbox without having to log in, plus a
+  one-click link to the countersigned PDF.
+- It then says what happens next, differing by letting model so a long-let
+  landlord is not promised listings and bookings that are never coming, and
+  names the statement date the contract itself commits to. Short-let clients
+  are told the photography rate up front, taken from the same rate card the
+  agreement prints, so the deduction from their first payout is not a
+  surprise.
+- Where the client's setup is incomplete, the email lists exactly what is
+  still missing before we can pay them, computed from the same checklist the
+  portal shows so the two cannot disagree.
+
 ## [1.97.0] - 2026-12-02
 
 ### Added
@@ -4176,7 +4201,8 @@ today rather than reconstructing that history.
 - Audit log recording every mutating action, and a communication log recording
   every message sent to a client.
 
-[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.97.0...HEAD
+[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.98.0...HEAD
+[1.98.0]: https://github.com/tasiamah/goldstay/compare/v1.97.0...v1.98.0
 [1.97.0]: https://github.com/tasiamah/goldstay/compare/v1.96.0...v1.97.0
 [1.96.0]: https://github.com/tasiamah/goldstay/compare/v1.95.0...v1.96.0
 [1.95.0]: https://github.com/tasiamah/goldstay/compare/v1.94.0...v1.95.0

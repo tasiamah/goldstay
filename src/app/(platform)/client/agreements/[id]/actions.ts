@@ -8,6 +8,7 @@ import { requireClient } from "@/lib/auth";
 import { readImpersonationCookie } from "@/lib/admin/impersonation";
 import { newAcceptanceReference } from "@/lib/agreements/reference";
 import { notifyTeamOfAcceptance } from "@/lib/agreements/notify";
+import { notifyClientOfAcceptance } from "@/lib/agreements/welcome-email";
 import { revokeAgreementShare } from "@/lib/agreements/share";
 import { activatePropertyOnAcceptance } from "@/lib/properties/activate";
 import { recordAudit } from "@/lib/audit";
@@ -168,14 +169,26 @@ export async function signAgreementAction(
   revalidatePath(`/client/agreements/${agreementId}`);
   revalidatePath(`/admin/properties/${agreement.propertyId}`);
 
-  // Tell ops, because acceptance is what unblocks the property from
-  // going live and nothing else pushes that fact at anyone — it was
-  // discoverable only by opening the property in admin. Awaited rather
-  // than left floating: on Next 14 there is no after(), and an
-  // unawaited promise in a server action can be frozen before it
-  // sends. It swallows its own failures, so the acceptance the client
-  // just made cannot be undone by a mail problem.
-  await notifyTeamOfAcceptance({ agreementId });
+  // Two notifications, and neither is optional.
+  //
+  // Ops needs one because acceptance is what unblocks the property
+  // from going live, and nothing else pushes that fact at anyone — it
+  // was discoverable only by opening the property in admin. The client
+  // needs one because until it existed this was the only step in the
+  // whole agreement flow that sent them nothing: we chase an unsigned
+  // agreement up to nine times and then went silent the moment they
+  // said yes, without so much as a copy of what they had signed.
+  //
+  // Awaited rather than left floating: on Next 14 there is no after(),
+  // and an unawaited promise in a server action can be frozen before
+  // it sends. In parallel because they are independent and the client
+  // is sitting in front of a spinner. Both swallow their own failures,
+  // so the acceptance they just made cannot be undone by a mail
+  // problem — hence allSettled is unnecessary here.
+  await Promise.all([
+    notifyTeamOfAcceptance({ agreementId }),
+    notifyClientOfAcceptance({ agreementId }),
+  ]);
 
   // PDF render runs out-of-band so the user gets an instant ack;
   // see /client/agreements/[id]/pdf/route.ts which materialises the
@@ -198,7 +211,9 @@ export async function signAgreementAction(
 // not found rather than refused.
 export async function revokeShareAction(
   shareId: string,
-): Promise<{ ok: true; recipientEmail: string } | { ok: false; error: string }> {
+): Promise<
+  { ok: true; recipientEmail: string } | { ok: false; error: string }
+> {
   const { client } = await requireClient();
 
   const share = await prisma.agreementShare.findFirst({
