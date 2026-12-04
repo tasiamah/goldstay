@@ -8,15 +8,25 @@ import { ALL_ROLES, can, canForCountry } from "./roles";
 // trip at least one of these assertions.
 
 describe("can", () => {
-  it("locks admin.write and finance.read to SUPER_ADMIN and lets SUPER_ADMIN do everything", () => {
+  it("locks admin.write, finance.read and property.delete to SUPER_ADMIN and lets SUPER_ADMIN do everything", () => {
     expect(can("SUPER_ADMIN", "admin.write")).toBe(true);
     expect(can("SUPER_ADMIN", "finance.read")).toBe(true);
+    expect(can("SUPER_ADMIN", "property.delete")).toBe(true);
     expect(can("SUPER_ADMIN", "client.write")).toBe(true);
     for (const role of ALL_ROLES) {
       if (role === "SUPER_ADMIN") continue;
       expect(can(role, "admin.write")).toBe(false);
       expect(can(role, "finance.read")).toBe(false);
+      expect(can(role, "property.delete")).toBe(false);
     }
+  });
+
+  it("does not let archive.write stand in for property.delete", () => {
+    // Archiving is reversible and OPS has it. If deleting ever rode
+    // on the same permission, a single mis-click by any operator
+    // would be unrecoverable.
+    expect(can("OPS", "archive.write")).toBe(true);
+    expect(can("OPS", "property.delete")).toBe(false);
   });
 
   it("draws the high-trust lines: ACCOUNTING ≠ OPS, SUPPORT is read-only on entities", () => {
@@ -31,11 +41,21 @@ describe("can", () => {
 
 describe("canForCountry", () => {
   it("scopes COUNTRY_MANAGER to their country and never lets them escalate", () => {
-    expect(canForCountry("COUNTRY_MANAGER", "client.write", null, "KE")).toBe(false);
-    expect(canForCountry("COUNTRY_MANAGER", "property.write", "KE", "KE")).toBe(true);
-    expect(canForCountry("COUNTRY_MANAGER", "property.write", "KE", "GH")).toBe(false);
-    expect(canForCountry("COUNTRY_MANAGER", "task.write", "KE", null)).toBe(true);
-    expect(canForCountry("COUNTRY_MANAGER", "admin.write", "KE", "KE")).toBe(false);
+    expect(canForCountry("COUNTRY_MANAGER", "client.write", null, "KE")).toBe(
+      false,
+    );
+    expect(canForCountry("COUNTRY_MANAGER", "property.write", "KE", "KE")).toBe(
+      true,
+    );
+    expect(canForCountry("COUNTRY_MANAGER", "property.write", "KE", "GH")).toBe(
+      false,
+    );
+    expect(canForCountry("COUNTRY_MANAGER", "task.write", "KE", null)).toBe(
+      true,
+    );
+    expect(canForCountry("COUNTRY_MANAGER", "admin.write", "KE", "KE")).toBe(
+      false,
+    );
     // Non-country roles ignore the country check entirely.
     expect(canForCountry("OPS", "client.write", "KE", "GH")).toBe(true);
   });

@@ -21,7 +21,36 @@ Which part to bump:
 
 ## [Unreleased]
 
-## [1.99.0] - 2026-12-02
+## [1.100.0] - 2026-12-02
+
+### Added
+
+- A property that has never managed anything can now be deleted outright
+  rather than archived. Archiving is right for a property we actually ran —
+  the bookings and the money that moved are history and should be kept — but
+  roughly a third of the portfolio is duplicates, test rows and onboardings
+  abandoned on the first screen. Archiving those did not tidy anything up, it
+  moved them somewhere quieter and they came back every time someone opened
+  the archive. Fourteen of the thirty-seven properties on file qualify,
+  including three copies of Charlotte Bianco's Grand Premier 6B4 and two of
+  Susan Wambui Mwangi's Shangri-la 502.
+- Where a property cannot be deleted, the panel lists exactly what is on file
+  against it — the bookings, the signed agreement, the notes — rather than
+  hiding, so there is no hunting for a button that was never going to be
+  there.
+
+### Changed
+
+- Deleting is restricted to super admins, alongside inviting admins and
+  viewing Goldstay's own P&L. Archiving stays available to every operator: it
+  is reversible and this is not. Confirmation is typing the property name,
+  because the rows this removes are near-identical duplicates and a dialog
+  alone is one keystroke from dismissed.
+- The audit entry is written before the deletion and filed against the client,
+  with a snapshot of the property in it. The property id is about to stop
+  resolving, so a row filed against the property itself would be unfindable —
+  and a property deleted with no trace of who did it is the one outcome this
+  must not produce.
 
 ### Added
 
@@ -4229,7 +4258,8 @@ today rather than reconstructing that history.
 - Audit log recording every mutating action, and a communication log recording
   every message sent to a client.
 
-[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.99.0...HEAD
+[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.100.0...HEAD
+[1.100.0]: https://github.com/tasiamah/goldstay/compare/v1.99.0...v1.100.0
 [1.99.0]: https://github.com/tasiamah/goldstay/compare/v1.98.0...v1.99.0
 [1.98.0]: https://github.com/tasiamah/goldstay/compare/v1.97.0...v1.98.0
 [1.97.0]: https://github.com/tasiamah/goldstay/compare/v1.96.0...v1.97.0

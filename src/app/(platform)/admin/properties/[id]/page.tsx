@@ -29,8 +29,14 @@ import {
   HEATMAP_STEP,
 } from "@/components/OccupancyCalendar";
 import { IcalFeedManager } from "./ical/IcalFeedManager";
+import { requireAdmin, can } from "@/lib/auth";
 import { ReissueAgreementButton } from "./agreement/ReissueButton";
 import { StartDateForm } from "./agreement/StartDateForm";
+import { DeletePropertyCard } from "./DeletePropertyCard";
+import {
+  checkPropertyDeletable,
+  loadPropertyActivity,
+} from "@/lib/properties/deletable";
 import { SharePanel, type ShareRow } from "./agreement/SharePanel";
 import {
   agreementStartDate,
@@ -88,6 +94,13 @@ export default async function PropertyDetailPage({
   // the render line up exactly.
   const heatmapMonthsBack = clampHeatmapMonths(searchParams?.heatmap);
   const heatmapStart = heatmapWindowStart(new Date(), heatmapMonthsBack);
+
+  // Needed only to decide whether the delete panel is rendered at
+  // all. The layout has already established that this is an admin;
+  // this reads which one, because deleting is SUPER_ADMIN-only and
+  // showing a button that redirects to a denial is worse than not
+  // showing one.
+  const admin = await requireAdmin();
 
   const property = await prisma.property.findUnique({
     where: { id: params.id },
@@ -238,6 +251,20 @@ export default async function PropertyDetailPage({
       : liveAgreements.some((a) => a.status === "SIGNED")
         ? "accepted"
         : "awaiting_acceptance";
+
+  // Whether this property can be deleted rather than archived, and
+  // what stands in the way when it cannot. Null for anyone without
+  // the permission, which hides the panel entirely and skips the
+  // eleven counting queries behind it for every other operator.
+  const deletionActivity = can(admin.role, "property.delete")
+    ? await loadPropertyActivity(property.id)
+    : null;
+  const deletionCheck = deletionActivity
+    ? checkPropertyDeletable(deletionActivity)
+    : null;
+  const deletion = deletionCheck
+    ? { blockers: deletionCheck.deletable ? [] : deletionCheck.blockers }
+    : null;
 
   // What switching to each other model would mean, worked out here so
   // the dialog shows the same thing changeRentalModelAction enforces
@@ -665,6 +692,16 @@ export default async function PropertyDetailPage({
         entityId={property.id}
         clientId={property.client.id}
       />
+
+      {/* Last on the page on purpose. Nobody should meet the delete
+          panel before they have seen what is on the property. */}
+      {deletion ? (
+        <DeletePropertyCard
+          propertyId={property.id}
+          propertyName={property.name}
+          blockers={deletion.blockers}
+        />
+      ) : null}
     </div>
   );
 }

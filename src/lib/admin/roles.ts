@@ -21,6 +21,10 @@ export type AdminAction =
   | "property.read"
   | "property.write"
   | "property.verify"
+  // Permanently deleting a property that never managed anything.
+  // Separate from property.write and from archive.write because it
+  // is the only action on a property that cannot be undone.
+  | "property.delete"
   | "lease.read"
   | "lease.write"
   | "booking.read"
@@ -147,6 +151,10 @@ const MATRIX: Record<AdminRole, ReadonlySet<AdminAction>> = {
 const SUPER_ADMIN_ONLY: ReadonlySet<AdminAction> = new Set<AdminAction>([
   "admin.write",
   "finance.read",
+  // Archiving is reversible and every operator has it. Deleting is
+  // not, so it sits with the other two: the ones where the cost of a
+  // wrong click is not recoverable by clicking again.
+  "property.delete",
 ]);
 
 export function can(role: AdminRole, action: AdminAction): boolean {

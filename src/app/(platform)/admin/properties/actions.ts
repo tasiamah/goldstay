@@ -14,7 +14,7 @@ import {
   type PropertyType,
 } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { currentAuditActor } from "@/lib/auth";
+import { currentAuditActor, requireRole } from "@/lib/auth";
 import { PropertyInput } from "@/lib/validation/schemas";
 import { flattenZodErrors } from "@/lib/validation/preprocessors";
 import {
@@ -24,6 +24,11 @@ import {
 import { notifyClientOfAgreement } from "@/lib/agreements/notify";
 import { decidePropertyGoLive } from "@/lib/properties/go-live";
 import { checkRentalModelChange } from "@/lib/properties/rental-model-change";
+import {
+  checkPropertyDeletable,
+  describeDeletionBlockers,
+  loadPropertyActivity,
+} from "@/lib/properties/deletable";
 import { recordAudit } from "@/lib/audit";
 import { formatPropertyDisplayName } from "@/lib/format-property";
 
@@ -521,4 +526,122 @@ export async function changeRentalModelAction(
   revalidateAfterLifecycle(propertyId, property.clientId);
   revalidatePath(`/client/properties/${propertyId}`);
   return { ok: true, propertyId, from, to: nextType };
+}
+
+// ---------------------------------------------------------------------
+// Deleting a property outright
+// ---------------------------------------------------------------------
+
+export type DeletePropertyResult =
+  | { ok: true; label: string; clientId: string }
+  | { ok: false; error: string };
+
+// Permanently remove a property that never managed anything.
+//
+// Archiving is the right answer for a property we actually ran, and
+// it stays the default. This is for the other kind: the same flat
+// entered twice, a test row, an onboarding abandoned on screen one.
+// Archiving those does not tidy anything, it moves them somewhere
+// quieter and they resurface every time someone opens the archive.
+//
+// The eligibility rule is re-read here rather than trusted from the
+// page, because the page was rendered at some point in the past and
+// a booking may have landed since. checkPropertyDeletable owns the
+// definition and both callers ask it.
+//
+// SUPER_ADMIN only. Every other destructive action in this codebase
+// is reversible, and this one is not.
+export async function deletePropertyAction(
+  propertyId: string,
+  typedName: string,
+): Promise<DeletePropertyResult> {
+  const admin = await requireRole("property.delete");
+  const actor = { adminId: admin.id, email: admin.email };
+
+  const property = await prisma.property.findUnique({
+    where: { id: propertyId },
+    select: {
+      id: true,
+      name: true,
+      unitNumber: true,
+      city: true,
+      country: true,
+      status: true,
+      clientId: true,
+      createdAt: true,
+      client: { select: { fullName: true } },
+    },
+  });
+  if (!property) return { ok: false, error: "Property not found." };
+
+  const label = formatPropertyDisplayName(property.name, property.unitNumber);
+
+  // Typed confirmation. The dialog already asks, but a dialog is one
+  // keystroke away from dismissed and the list of properties is full
+  // of near-identical names — which is precisely why the duplicates
+  // this feature deletes exist in the first place.
+  if (typedName.trim() !== property.name.trim()) {
+    return {
+      ok: false,
+      error: `Type the property name exactly — "${property.name}" — to confirm.`,
+    };
+  }
+
+  const activity = await loadPropertyActivity(propertyId);
+  if (!activity) return { ok: false, error: "Property not found." };
+
+  const check = checkPropertyDeletable(activity);
+  if (!check.deletable) {
+    return {
+      ok: false,
+      error: `This property has ${describeDeletionBlockers(check.blockers)}, so it can only be archived.`,
+    };
+  }
+
+  // Written before the delete, not after. recordAudit is a database
+  // write that can fail, and a property deleted with no trace of who
+  // did it is the one outcome this feature must not produce.
+  //
+  // Filed against the client, because the property id it describes is
+  // about to stop resolving and nobody would ever find the row again.
+  // The snapshot in the metadata is all that will be left.
+  await recordAudit({
+    actor,
+    entity: "CLIENT",
+    entityId: property.clientId,
+    action: "property.deleted",
+    summary: `Property "${label}" deleted permanently — no bookings, money or signed agreement against it`,
+    metadata: {
+      propertyId,
+      name: property.name,
+      unitNumber: property.unitNumber,
+      city: property.city,
+      country: property.country,
+      status: property.status,
+      createdAt: property.createdAt.toISOString(),
+      clientName: property.client.fullName,
+    },
+  });
+
+  await prisma.$transaction([
+    // Notes and human-raised open tasks both block deletion, so what
+    // is left here is completed work and the reminder ladder's own
+    // chase tasks — all of it pinned to something about to stop
+    // existing. Nothing renders them once the property is gone, and
+    // an open "WhatsApp them about the unsigned agreement" task for a
+    // property that no longer exists would arrive every week forever.
+    prisma.task.deleteMany({
+      where: { entity: "PROPERTY", entityId: propertyId },
+    }),
+    // Everything hanging off the property — units, the unsigned
+    // agreement and its shares and reminders, the handbook — is
+    // ON DELETE CASCADE in the schema, so this one statement is the
+    // whole deletion. Audit rows are not: they outlive the property
+    // on purpose.
+    prisma.property.delete({ where: { id: propertyId } }),
+  ]);
+
+  revalidateAfterLifecycle(propertyId, property.clientId);
+  revalidatePath("/admin/archive");
+  return { ok: true, label, clientId: property.clientId };
 }
