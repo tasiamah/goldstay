@@ -21,7 +21,28 @@ Which part to bump:
 
 ## [Unreleased]
 
-## [1.100.0] - 2026-12-02
+## [1.101.0] - 2026-12-04
+
+### Added
+
+- The monthly statement run now has an off switch. It is a GitHub Actions
+  repository variable, `STATEMENT_SEND_ENABLED`, and the scheduled run only
+  fires when it reads exactly `true` — an absent variable leaves the run
+  paused. Sending a month by hand from the Actions tab still works whatever
+  the variable says, which is how a reconciled month goes out.
+
+### Changed
+
+- Statements are no longer sent by a Vercel cron on the 5th. The GitHub
+  Actions run on the 6th is now the only schedule, and it is paused. Both
+  triggers assumed every property's figures arrive on their own, which is
+  true only of the properties connected to a PMS. For the rest, the Airbnb
+  earnings are loaded from an export, so an unattended run sends whatever
+  happens to be in the database at 07:00 — for December 2026 that would
+  have been USD 890 of a real USD 4,738, across six landlords, plus a
+  second consecutive empty statement for a property that earned USD 633.
+  A statement that is a day late is a nuisance; one that understates a
+  landlord's month by four fifths is a different kind of problem.
 
 ### Added
 
@@ -4258,7 +4279,8 @@ today rather than reconstructing that history.
 - Audit log recording every mutating action, and a communication log recording
   every message sent to a client.
 
-[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.100.0...HEAD
+[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.101.0...HEAD
+[1.101.0]: https://github.com/tasiamah/goldstay/compare/v1.100.0...v1.101.0
 [1.100.0]: https://github.com/tasiamah/goldstay/compare/v1.99.0...v1.100.0
 [1.99.0]: https://github.com/tasiamah/goldstay/compare/v1.98.0...v1.99.0
 [1.98.0]: https://github.com/tasiamah/goldstay/compare/v1.97.0...v1.98.0

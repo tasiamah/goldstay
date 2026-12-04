@@ -1,17 +1,26 @@
-# Backup trigger for the monthly statement push.
+# Monthly statement push, on the 6th at 07:00 UTC.
 #
-# Vercel's native cron fires it on the 5th at 07:00 UTC, but a
-# single-shot once-monthly cron is a single point of failure: a
-# transient deployment outage on the 5th means landlords don't
-# get their statement until the next month.
+# This was the backstop behind a Vercel cron on the 5th. That cron
+# was removed in 1.101.0: a statement is the one email where being
+# a day late costs nothing and being wrong costs trust, and the
+# December 2026 run would have gone out claiming landlords earned
+# a fifth of what they did, because the Airbnb figures for
+# properties without a PMS connection are loaded by hand.
 #
-# This workflow runs on the 6th at 07:00 UTC as a safety net. The
-# /api/cron/send-statements route is idempotent (StatementSend
-# rows dedupe per (owner, period)), so if the Vercel run already
-# completed for everyone, the workflow re-run is a no-op.
+# So the schedule is now gated, and the gate is off unless someone
+# turns it on:
+#   GitHub → Settings → Secrets and variables → Actions → Variables
+#   → STATEMENT_SEND_ENABLED. Any value other than "true" pauses the
+#   scheduled run; deleting the variable pauses it too.
 #
-# Manual trigger ("Run workflow" button) is also enabled for ad-
-# hoc replays — pass `period` to back-fill an older month.
+# Turn it back on once the month's channel figures are reconciled
+# before the 6th without anyone having to remember.
+#
+# Manual trigger ("Run workflow") always runs regardless of the
+# variable, which is how a reconciled month gets sent. Pass
+# `period` to send an older month. The /api/cron/send-statements
+# route is idempotent — StatementSend rows dedupe per (owner,
+# period) — so a replay for a month already sent is a no-op.
 
 name: Send monthly statements
 
@@ -32,6 +41,10 @@ jobs:
   send:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Single source of truth for "does the statement run fire by
+    # itself?". workflow_dispatch bypasses it so an operator can send
+    # a reconciled month without flipping the variable first.
+    if: ${{ vars.STATEMENT_SEND_ENABLED == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - name: Ping send-statements endpoint
         env:
