@@ -84,4 +84,46 @@ describe("applyStandardCleaning", () => {
     expect(out.cleaningFee).toBe(1000);
     expect(out.netPayout).toBe(0);
   });
+
+  describe("when the owner uses their own cleaner", () => {
+    it("charges nothing and leaves the payout whole", () => {
+      const out = applyStandardCleaning({ ...base, ownCleaner: true });
+      expect(out.applied).toBe(false);
+      expect(out.cleaningFee).toBe(0);
+      expect(out.netPayout).toBe(20_000);
+    });
+
+    it("beats a per-property rate, which would otherwise still bill them", () => {
+      const out = applyStandardCleaning({
+        ...base,
+        propertyFee: 2_500,
+        ownCleaner: true,
+      });
+      expect(out.cleaningFee).toBe(0);
+      expect(out.netPayout).toBe(20_000);
+    });
+
+    it("passes a channel-charged cleaning fee through to the owner", () => {
+      // The guest paid it and the owner's cleaner did the work, so the
+      // money is theirs. Keeping it on the booking would deduct it.
+      const out = applyStandardCleaning({
+        ...base,
+        cleaningFee: 1_500,
+        ownCleaner: true,
+      });
+      expect(out.cleaningFee).toBe(0);
+      expect(out.netPayout).toBe(20_000);
+    });
+
+    it("is still nothing on a zero-value placeholder", () => {
+      const out = applyStandardCleaning({
+        ...base,
+        grossAmount: 0,
+        netPayout: 0,
+        ownCleaner: true,
+      });
+      expect(out.cleaningFee).toBe(0);
+      expect(out.netPayout).toBe(0);
+    });
+  });
 });

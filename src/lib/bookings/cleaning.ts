@@ -38,6 +38,13 @@ export type CleaningInput = {
   netPayout: number;
   /** Per-property override, when that property is not on the standard rate. */
   propertyFee?: number | null;
+  /**
+   * The owner employs their own cleaner, so we charge nothing for the
+   * turnover. Checked before the override and before the standard
+   * rate, because the question "does Goldstay bill for cleaning here"
+   * is answered before "how much".
+   */
+  ownCleaner?: boolean;
 };
 
 export type CleaningOutcome = {
@@ -54,6 +61,18 @@ export function applyStandardCleaning(input: CleaningInput): CleaningOutcome {
     netPayout: input.netPayout,
     applied: false,
   };
+
+  // The owner's own cleaner did the turnover. There is nothing to
+  // recover, and a line on their statement for a service they
+  // arranged and paid for themselves is a bill for someone else's
+  // work.
+  //
+  // Ahead of the supplied-fee check on purpose: where the channel
+  // itemised a cleaning fee the guest paid, that money is the
+  // owner's, and passing it straight through is the point.
+  if (input.ownCleaner) {
+    return { cleaningFee: 0, netPayout: input.netPayout, applied: false };
+  }
 
   // The channel already charged for cleaning. Adding ours on top
   // would bill the owner twice for one turnover.

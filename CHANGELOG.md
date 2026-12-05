@@ -21,7 +21,31 @@ Which part to bump:
 
 ## [Unreleased]
 
-## [1.102.0] - 2026-12-05
+## [1.103.0] - 2026-12-05
+
+### Added
+
+- A property can be marked as having its own cleaner, and no cleaning charge
+  is then deducted from any of its stays. It shows as an amber **Own cleaner**
+  badge beside the status badges at the top of the property page, next to the
+  question it answers, rather than only inside the agreement terms — the
+  moment anyone needs to know is while looking at a booking or a statement.
+
+  Setting the cleaning cost per stay to zero was the obvious way to do this
+  and does not work: the cleaning rule treats any non-positive override as
+  "no override" and falls back to the standard rate, so a zero would have
+  gone on charging. Billing an owner who employs their own cleaner is an
+  error only the owner ever catches, so it needed a value that cannot be
+  confused with an empty field.
+
+  Applied to Riverside One AM01 and Winchester D104, removing the cleaning
+  deduction from their seven November stays.
+
+### Changed
+
+- Where a channel itemises a cleaning fee the guest paid and the owner has
+  their own cleaner, that money now passes through to the owner instead of
+  being deducted. Their cleaner did the work.
 
 ### Added
 
@@ -4298,7 +4322,8 @@ today rather than reconstructing that history.
 - Audit log recording every mutating action, and a communication log recording
   every message sent to a client.
 
-[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.102.0...HEAD
+[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.103.0...HEAD
+[1.103.0]: https://github.com/tasiamah/goldstay/compare/v1.102.0...v1.103.0
 [1.102.0]: https://github.com/tasiamah/goldstay/compare/v1.101.0...v1.102.0
 [1.101.0]: https://github.com/tasiamah/goldstay/compare/v1.100.0...v1.101.0
 [1.100.0]: https://github.com/tasiamah/goldstay/compare/v1.99.0...v1.100.0

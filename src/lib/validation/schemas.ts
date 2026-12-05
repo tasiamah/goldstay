@@ -79,6 +79,9 @@ export const PropertyInput = z.object({
   operatingReserve: optionalDecimal,
   // Null leaves the property on the standard turnover rate.
   cleaningFeePerStay: optionalDecimal,
+  // The owner's own cleaner does the turnovers, so nothing is
+  // charged for them regardless of the rate above.
+  ownCleaner: z.boolean().default(false),
   // Clause 1.4 "Launch Date" — when the listing first went live. The
   // three-month Initial Commitment Period runs from it, so it is set
   // deliberately by an operator rather than inferred.

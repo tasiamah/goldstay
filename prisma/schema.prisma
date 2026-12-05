@@ -359,6 +359,17 @@ model Property {
   // lib/bookings/cleaning applies; set it only where a unit genuinely
   // costs more or less to clean than the standard.
   cleaningFeePerStay Decimal?        @db.Decimal(12, 2)
+  // The owner arranges and pays for turnovers themselves, so Goldstay
+  // charges nothing for cleaning on this property.
+  //
+  // A separate flag rather than cleaningFeePerStay = 0 because zero
+  // is indistinguishable from "not set" once it reaches
+  // applyStandardCleaning, which falls back to the standard rate for
+  // any non-positive override. Billing an owner who employs their own
+  // cleaner is the kind of error that is only ever caught by the
+  // owner, so it needs a value that cannot be confused with an empty
+  // field.
+  ownCleaner         Boolean         @default(false)
   // "Launch Date" per clause 1.4: the date the Property is first
   // published and bookable on an approved Booking Channel. The
   // three-month Initial Commitment Period runs from here rather than

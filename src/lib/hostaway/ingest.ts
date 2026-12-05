@@ -78,7 +78,7 @@ export async function ingestHostawayReservation({
 
   const property = await prisma.property.findUnique({
     where: { hostawayListingId: mapped.hostawayListingId },
-    select: { id: true, cleaningFeePerStay: true },
+    select: { id: true, cleaningFeePerStay: true, ownCleaner: true },
   });
   if (!property) {
     return { status: "unknown_listing", listingId: mapped.hostawayListingId };
@@ -98,6 +98,7 @@ export async function ingestHostawayReservation({
     propertyFee: property.cleaningFeePerStay
       ? Number(property.cleaningFeePerStay)
       : null,
+    ownCleaner: property.ownCleaner,
   });
 
   const existing = await prisma.booking.findUnique({

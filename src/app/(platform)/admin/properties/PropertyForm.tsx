@@ -47,6 +47,7 @@ type Defaults = {
   maxOccupancy?: number | null;
   startupCostsBudget?: string | number | null;
   cleaningFeePerStay?: string | number | null;
+  ownCleaner?: boolean;
   operatingReserve?: string | number | null;
   launchedAt?: string | null;
   hostawayListingId?: string | null;
@@ -570,6 +571,23 @@ function ScheduleOneFields({
           placeholder="Leave blank for the standard rate"
           error={fieldError("cleaningFeePerStay")}
         />
+        <label className="flex items-start gap-3 sm:col-span-2">
+          <input
+            type="checkbox"
+            name="ownCleaner"
+            value="true"
+            defaultChecked={defaults.ownCleaner ?? false}
+            className="mt-0.5 h-4 w-4 rounded border-stone-300 text-stone-900 focus:ring-stone-400"
+          />
+          <span className="text-sm text-stone-700">
+            Owner uses their own cleaner
+            <span className="mt-0.5 block text-xs text-stone-500">
+              No cleaning charge is deducted from this property&rsquo;s stays,
+              whatever the rate above says. Tick this where the owner arranges
+              and pays for turnovers themselves.
+            </span>
+          </span>
+        </label>
       </div>
     </fieldset>
   );

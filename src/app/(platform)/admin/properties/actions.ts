@@ -58,6 +58,8 @@ function fromForm(formData: FormData) {
     startupCostsBudget: String(formData.get("startupCostsBudget") ?? ""),
     operatingReserve: String(formData.get("operatingReserve") ?? ""),
     cleaningFeePerStay: String(formData.get("cleaningFeePerStay") ?? ""),
+    // An unticked checkbox submits nothing at all, so absence is false.
+    ownCleaner: formData.get("ownCleaner") === "true",
     launchedAt: String(formData.get("launchedAt") ?? ""),
     hostawayListingId: String(formData.get("hostawayListingId") ?? ""),
   };

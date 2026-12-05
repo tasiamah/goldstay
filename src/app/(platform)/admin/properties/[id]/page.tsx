@@ -343,6 +343,24 @@ export default async function PropertyDetailPage({
                 lights up the calendar from Bookings (Airbnb, Booking.com,
                 direct).
               </Tip>
+              {/* Beside the status badges rather than buried in the
+                  agreement terms, because the question it answers —
+                  "do we bill this owner for turnovers?" — comes up
+                  while looking at a booking or a statement, not while
+                  editing the property. */}
+              {property.ownCleaner ? (
+                <Tip
+                  term={
+                    <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium uppercase tracking-wider text-amber-800">
+                      Own cleaner
+                    </span>
+                  }
+                >
+                  The owner arranges and pays for turnovers themselves, so no
+                  cleaning charge is deducted from this property&rsquo;s stays.
+                  Do not add one by hand.
+                </Tip>
+              ) : null}
             </div>
             <p className="mt-1 text-sm text-stone-500">
               {property.neighbourhood ? `${property.neighbourhood}, ` : ""}
@@ -478,6 +496,7 @@ export default async function PropertyDetailPage({
                   maxOccupancy: property.maxOccupancy,
                   startupCostsBudget: property.startupCostsBudget?.toString(),
                   cleaningFeePerStay: property.cleaningFeePerStay?.toString(),
+                  ownCleaner: property.ownCleaner,
                   operatingReserve: property.operatingReserve?.toString(),
                   // A date input needs yyyy-mm-dd, and the column is a
                   // calendar date rather than an instant, so slice off

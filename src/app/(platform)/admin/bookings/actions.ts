@@ -63,7 +63,7 @@ export async function createBookingAction(
   // a channel booking on the same property carry the same charge.
   const property = await prisma.property.findUnique({
     where: { id: parsed.data.propertyId },
-    select: { cleaningFeePerStay: true },
+    select: { cleaningFeePerStay: true, ownCleaner: true },
   });
   const cleaning = applyStandardCleaning({
     currency: parsed.data.currency,
@@ -73,6 +73,7 @@ export async function createBookingAction(
     propertyFee: property?.cleaningFeePerStay
       ? Number(property.cleaningFeePerStay)
       : null,
+    ownCleaner: property?.ownCleaner ?? false,
   });
 
   try {

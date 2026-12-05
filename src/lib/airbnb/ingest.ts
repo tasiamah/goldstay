@@ -70,7 +70,7 @@ export async function ingestAirbnbReservation({
 }): Promise<AirbnbIngestOutcome> {
   const property = await prisma.property.findUnique({
     where: { airbnbListingName: reservation.listing },
-    select: { id: true, cleaningFeePerStay: true },
+    select: { id: true, cleaningFeePerStay: true, ownCleaner: true },
   });
   if (!property) return { status: "unknown_listing", listing: reservation.listing };
 
@@ -92,6 +92,7 @@ export async function ingestAirbnbReservation({
     propertyFee: property.cleaningFeePerStay
       ? Number(property.cleaningFeePerStay)
       : null,
+    ownCleaner: property.ownCleaner,
   });
 
   const financials = {
