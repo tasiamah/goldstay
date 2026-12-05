@@ -375,6 +375,17 @@ model Property {
   // why no stay ever appeared. Distinguishing the two is the whole
   // reason this column exists.
   hostawaySyncedAt   DateTime?
+  // The listing's name on Airbnb, exactly as it appears in the
+  // earnings export. That export identifies a property by nothing
+  // else — there is no listing id column — so this is the only join
+  // between a row of money and a property.
+  //
+  // Stored rather than matched on text because the names carry no
+  // resemblance to ours: "Goldstay | Modern 2BR • Gym • Kilimani
+  // View" is Polaris Residency B806. Two of them differ from each
+  // other only by a bullet character, so a fuzzy match would quietly
+  // post one flat's income to another.
+  airbnbListingName  String?         @unique
   // Soft-delete column. See Client.archivedAt.
   archivedAt         DateTime?
   createdAt          DateTime        @default(now())

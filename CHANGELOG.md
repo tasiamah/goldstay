@@ -21,7 +21,26 @@ Which part to bump:
 
 ## [Unreleased]
 
-## [1.101.0] - 2026-12-04
+## [1.102.0] - 2026-12-05
+
+### Added
+
+- Groundwork for taking Airbnb figures from the earnings export instead of a
+  PMS, for the properties that have no PMS connection. A reader for the
+  export and the ingest that turns a row into a booking, plus an
+  `airbnbListingName` on each property, which is the only thing the export
+  offers to say which property a row of money belongs to.
+
+  **Nothing calls any of it yet** — no property has a listing name set, so
+  no figures change and no statement moves. It is committed rather than held
+  back because the column is already on the database, and a schema that
+  exists in production but not in the repository is the kind of difference
+  that surfaces as a confusing failure three weeks later.
+
+  Checked against the one month both sources describe: of October 2026's 23
+  reservations, 22 match Hostaway to the cent, and on the 23rd Hostaway is
+  the one that is wrong, recording Kelly Ren's stay at USD 47.94 against
+  Airbnb's USD 84.60.
 
 ### Added
 
@@ -4279,7 +4298,8 @@ today rather than reconstructing that history.
 - Audit log recording every mutating action, and a communication log recording
   every message sent to a client.
 
-[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.101.0...HEAD
+[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.102.0...HEAD
+[1.102.0]: https://github.com/tasiamah/goldstay/compare/v1.101.0...v1.102.0
 [1.101.0]: https://github.com/tasiamah/goldstay/compare/v1.100.0...v1.101.0
 [1.100.0]: https://github.com/tasiamah/goldstay/compare/v1.99.0...v1.100.0
 [1.99.0]: https://github.com/tasiamah/goldstay/compare/v1.98.0...v1.99.0
