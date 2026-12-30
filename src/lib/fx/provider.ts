@@ -11,6 +11,11 @@
 
 const ENDPOINT = "https://open.er-api.com/v6/latest/";
 
+// The provider publishes daily, so a response older than this is not
+// today's rates whatever else it says.
+const MAX_AGE_DAYS = 2;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export class FxProviderError extends Error {}
 
 export type FetchedRates = {
@@ -27,9 +32,13 @@ export const TRACKED_QUOTES = ["KES", "GHS", "EUR", "GBP"] as const;
 export async function fetchRates(
   base = "USD",
   fetchImpl: typeof fetch = fetch,
+  now: Date = new Date(),
 ): Promise<FetchedRates> {
   const res = await fetchImpl(`${ENDPOINT}${encodeURIComponent(base)}`, {
     headers: { accept: "application/json" },
+    // Next caches GET fetches unless told not to, and a cached response
+    // here is a past day's rates stored as if they were today's.
+    cache: "no-store",
   });
   if (!res.ok) {
     throw new FxProviderError(
@@ -62,7 +71,18 @@ export async function fetchRates(
     throw new FxProviderError("Rate provider returned none of the pairs we track");
   }
 
-  return { base, asOf: dayOf(body.time_last_update_unix), rates };
+  // A stale response is still a well-formed success. Without this the
+  // job reports SUCCESS while storing the same day's rates night after
+  // night, and the gap only surfaces when a statement has no rate.
+  const asOf = dayOf(body.time_last_update_unix);
+  const ageDays = Math.floor((now.getTime() - asOf.getTime()) / DAY_MS);
+  if (ageDays > MAX_AGE_DAYS) {
+    throw new FxProviderError(
+      `Rate provider returned rates dated ${asOf.toISOString().slice(0, 10)}, ${ageDays} days old`,
+    );
+  }
+
+  return { base, asOf, rates };
 }
 
 // Rates are a property of a calendar day, so the timestamp is

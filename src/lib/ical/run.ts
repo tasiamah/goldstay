@@ -74,16 +74,22 @@ export async function runAllFeedsSync(): Promise<{
   total: number;
   succeeded: number;
   failed: number;
+  cancelled: number;
 }> {
   const feeds = await prisma.propertyIcalFeed.findMany({
     select: { id: true },
   });
   let succeeded = 0;
   let failed = 0;
+  let cancelled = 0;
   for (const feed of feeds) {
     const outcome = await runFeedSync(feed.id);
-    if (outcome.ok) succeeded++;
-    else failed++;
+    if (outcome.ok) {
+      succeeded++;
+      cancelled += outcome.result.cancelled;
+    } else {
+      failed++;
+    }
   }
-  return { total: feeds.length, succeeded, failed };
+  return { total: feeds.length, succeeded, failed, cancelled };
 }

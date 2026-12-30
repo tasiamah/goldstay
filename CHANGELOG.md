@@ -21,6 +21,29 @@ Which part to bump:
 
 ## [Unreleased]
 
+## [1.103.1] - 2026-12-30
+
+### Fixed
+
+- The nightly exchange-rate job had stored the same day's rates for weeks
+  while reporting success. Its request to the rate provider was served from
+  Next.js's fetch cache, so only two days were ever captured, 6 October and
+  7 November, and December had no rate at all, which leaves a statement
+  unable to show the payout in shillings. It now always asks the provider
+  directly, and fails, visibly on the health page, if the rates it gets back
+  are more than two days old, rather than storing them as today's. The
+  provider keeps no history, so the days already missed cannot be recovered.
+- A cancelled Airbnb reservation stayed on the platform as a confirmed stay
+  with no income, and printed on the owner's statement that way. Airbnb's
+  calendar feed gives no cancellation notice: the reservation simply stops
+  appearing. The calendar sync now cancels a placeholder once its reservation
+  has gone from a feed that fetched successfully, but only for stays that
+  have not yet ended (Airbnb also drops stays after checkout), only for
+  placeholders with no amounts or costs entered, and never when a feed comes
+  back empty. If the reservation reappears, the booking is restored. The
+  owner is not emailed either way. The sync job's summary now reports how
+  many it cancelled.
+
 ## [1.103.0] - 2026-12-05
 
 ### Added
@@ -4322,7 +4345,8 @@ today rather than reconstructing that history.
 - Audit log recording every mutating action, and a communication log recording
   every message sent to a client.
 
-[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.103.0...HEAD
+[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.103.1...HEAD
+[1.103.1]: https://github.com/tasiamah/goldstay/compare/v1.103.0...v1.103.1
 [1.103.0]: https://github.com/tasiamah/goldstay/compare/v1.102.0...v1.103.0
 [1.102.0]: https://github.com/tasiamah/goldstay/compare/v1.101.0...v1.102.0
 [1.101.0]: https://github.com/tasiamah/goldstay/compare/v1.100.0...v1.101.0

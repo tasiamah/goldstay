@@ -50,6 +50,7 @@ export async function GET(request: Request) {
     return {
       summary:
         `feeds=${summary.total} ok=${summary.succeeded} fail=${summary.failed}` +
+        (summary.cancelled > 0 ? ` cancelled=${summary.cancelled}` : "") +
         (backfill.attempted > 0
           ? ` backfilled=${backfill.succeeded}/${backfill.attempted} bookings=${backfill.bookingsCreated}`
           : ""),

@@ -25,21 +25,28 @@ function event(overrides: Partial<ParsedEvent> = {}): ParsedEvent {
 function makePrisma(opts: {
   existing?: { id: string; grossAmount: number } | null;
   pmsHeld?: { id: string } | null;
+  cancelledCount?: number;
 }) {
   const findUnique = vi.fn().mockResolvedValue(opts.existing ?? null);
   const findFirst = vi.fn().mockResolvedValue(opts.pmsHeld ?? null);
   const create = vi.fn().mockResolvedValue({ id: "created-1" });
   const update = vi.fn().mockResolvedValue({});
+  const updateMany = vi
+    .fn()
+    .mockResolvedValue({ count: opts.cancelledCount ?? 0 });
   const prisma = {
-    booking: { findUnique, findFirst, create, update },
+    booking: { findUnique, findFirst, create, update, updateMany },
   } as unknown as PrismaClient;
-  return { prisma, findUnique, findFirst, create, update };
+  return { prisma, findUnique, findFirst, create, update, updateMany };
 }
+
+const NOW = new Date("2026-12-30T07:19:00.000Z");
 
 const baseArgs = {
   propertyId: "prop-1",
   source: "AIRBNB" as const,
   currency: "KES",
+  now: NOW,
 };
 
 describe("syncIcalEvents, coverage by a PMS booking", () => {
@@ -165,5 +172,64 @@ describe("syncIcalEvents, existing behaviour", () => {
 
     expect(result.imported).toBe(0);
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe("syncIcalEvents, reservations that leave the feed", () => {
+  it("cancels this feed's placeholders that the feed no longer lists", async () => {
+    const { prisma, updateMany } = makePrisma({
+      existing: { id: "ical-1", grossAmount: 0 },
+      cancelledCount: 2,
+    });
+    const result = await syncIcalEvents({
+      prisma,
+      ...baseArgs,
+      events: [event(), event({ uid: "uid-2", summary: "Airbnb (Not available)" })],
+    });
+
+    expect(result.cancelled).toBe(2);
+    expect(updateMany).toHaveBeenCalledOnce();
+    const { where, data } = updateMany.mock.calls[0][0];
+    expect(data).toEqual({ status: "CANCELLED" });
+    expect(where).toMatchObject({
+      propertyId: "prop-1",
+      source: "AIRBNB",
+      status: { not: "CANCELLED" },
+    });
+    // Scoped to this feed's own rows, and every UID still listed is
+    // spared, blocks included.
+    expect(where.externalId).toEqual({
+      startsWith: "ical:AIRBNB:",
+      notIn: ["ical:AIRBNB:airbnb-uid-1", "ical:AIRBNB:uid-2"],
+    });
+  });
+
+  it("only touches bare placeholders for stays that have not ended", async () => {
+    const { prisma, updateMany } = makePrisma({});
+    await syncIcalEvents({ prisma, ...baseArgs, events: [event()] });
+
+    const { where } = updateMany.mock.calls[0][0];
+    // Airbnb drops a stay some time after checkout; that one was real.
+    expect(where.checkOut).toEqual({ gt: NOW });
+    // Anything with money or costs against it is someone's work.
+    expect(where.grossAmount).toBe(0);
+    expect(where.transactions).toEqual({ none: {} });
+  });
+
+  it("cancels nothing when the feed comes back empty", async () => {
+    const { prisma, updateMany } = makePrisma({});
+    const result = await syncIcalEvents({ prisma, ...baseArgs, events: [] });
+
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(result.cancelled).toBe(0);
+  });
+
+  it("puts a cancelled placeholder back when its UID reappears", async () => {
+    const { prisma, update } = makePrisma({
+      existing: { id: "ical-1", grossAmount: 0 },
+    });
+    await syncIcalEvents({ prisma, ...baseArgs, events: [event()] });
+
+    expect(update.mock.calls[0][0].data).toMatchObject({ status: "CONFIRMED" });
   });
 });

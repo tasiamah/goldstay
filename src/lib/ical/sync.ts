@@ -47,6 +47,9 @@ export type IcalSyncResult = {
   // driven against a test double, and reaching out to Resend from
   // inside it would undo that.
   createdBookingIds: string[];
+  // Placeholders whose reservation has gone from the feed before the
+  // stay ended, which is how a cancellation or a rebooking shows up.
+  cancelled: number;
 };
 
 // Prefix the iCal UID with the source so we never clash with manual
@@ -64,12 +67,14 @@ export async function syncIcalEvents({
   source,
   currency,
   events,
+  now = new Date(),
 }: {
   prisma: PrismaClient;
   propertyId: string;
   source: BookingSource;
   currency: string;
   events: ParsedEvent[];
+  now?: Date;
 }): Promise<IcalSyncResult> {
   const result: IcalSyncResult = {
     imported: 0,
@@ -78,6 +83,7 @@ export async function syncIcalEvents({
     skippedExisting: 0,
     skippedPmsCovered: 0,
     createdBookingIds: [],
+    cancelled: 0,
   };
 
   for (const event of events) {
@@ -183,6 +189,36 @@ export async function syncIcalEvents({
     });
     result.createdBookingIds.push(created.id);
     result.imported++;
+  }
+
+  // A cancelled reservation, or one rebooked under a new UID, is simply
+  // absent from the next fetch. Left alone, its placeholder stays
+  // CONFIRMED and prints on the owner's statement as a stay that
+  // earned nothing.
+  //
+  // Only stays that have not ended: Airbnb also drops a reservation
+  // some time after checkout, and that stay was real. Only bare
+  // placeholders, so nothing anyone has put money or costs against is
+  // touched. Cancelled rather than deleted, because the refresh above
+  // sets a returning UID back to CONFIRMED.
+  //
+  // Skipped when the feed came back empty, which is far likelier to be
+  // a bad response than every booking on the unit cancelled at once.
+  if (events.length > 0) {
+    const listed = events.map((e) => externalIdFor(source, e.uid));
+    const { count } = await prisma.booking.updateMany({
+      where: {
+        propertyId,
+        source,
+        externalId: { startsWith: externalIdFor(source, ""), notIn: listed },
+        status: { not: "CANCELLED" },
+        grossAmount: 0,
+        transactions: { none: {} },
+        checkOut: { gt: now },
+      },
+      data: { status: "CANCELLED" },
+    });
+    result.cancelled = count;
   }
 
   return result;
