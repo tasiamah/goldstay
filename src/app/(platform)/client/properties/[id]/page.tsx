@@ -111,6 +111,9 @@ export default async function ClientPropertyDetailPage({
         },
       },
       transactions: {
+        // Upcoming stays belong on the calendar. Their money is dated
+        // to check-in and is not earned until then.
+        where: { occurredOn: { lte: new Date() } },
         orderBy: { occurredOn: "desc" },
         take: 100,
         include: {

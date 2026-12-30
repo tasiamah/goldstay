@@ -110,7 +110,9 @@ export default async function ClientDashboardPage() {
       where: {
         archivedAt: null,
         property: { clientId: client.id },
-        occurredOn: { gte: twelveMonthsAgo },
+        // Not past today: a stay booked ahead carries transactions
+        // dated to its check-in, and it has not been earned yet.
+        occurredOn: { gte: twelveMonthsAgo, lte: now },
       },
       _sum: { amount: true },
     }),
@@ -140,6 +142,7 @@ export default async function ClientDashboardPage() {
       where: {
         archivedAt: null,
         property: { clientId: client.id },
+        occurredOn: { lte: now },
         ...EXCLUDE_SETTLEMENTS,
       },
       orderBy: { occurredOn: "desc" },

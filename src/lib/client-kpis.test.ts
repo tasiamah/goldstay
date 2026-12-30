@@ -51,6 +51,25 @@ describe("summariseTransactionsByCurrency", () => {
     expect(kes.prior30DayNet).toBe(50_000);
     expect(kes.twelveMonthNet).toBe(120_000);
   });
+
+  it("leaves out stays booked ahead until their date arrives", () => {
+    const summaries = summariseTransactionsByCurrency(
+      [
+        tx("2026-05-10T00:00:00Z", 400, "INFLOW", "USD"),
+        // Today's check-in counts; next month's does not yet.
+        tx("2026-05-15T00:00:00Z", 50, "INFLOW", "USD"),
+        tx("2026-06-08T00:00:00Z", 200, "INFLOW", "USD"),
+        tx("2026-06-08T00:00:00Z", 40, "OUTFLOW", "USD"),
+        // A currency that only has future activity gets no card.
+        tx("2026-07-01T00:00:00Z", 9_000, "INFLOW", "KES"),
+      ],
+      NOW,
+    );
+
+    expect(summaries.map((s) => s.currency)).toEqual(["USD"]);
+    expect(summaries[0]!.thirtyDayNet).toBe(450);
+    expect(summaries[0]!.twelveMonthNet).toBe(450);
+  });
 });
 
 // Currency selection feeds the "primary card" on the dashboard. One

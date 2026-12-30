@@ -21,6 +21,21 @@ Which part to bump:
 
 ## [Unreleased]
 
+## [1.103.2] - 2026-12-30
+
+### Fixed
+
+- The client dashboard counted stays that had not happened yet as money
+  already earned. A stay booked ahead carries its transactions dated to
+  check-in, and "Net last 30 days" and the by-currency totals had no upper
+  limit, so a client with January bookings saw them added to December's
+  figure while the monthly chart beside it left them out. One client's
+  headline read USD 599.85 against 402.47 actually earned. The dashboard,
+  the statements page (its ledger and the months offered in its dropdown)
+  and the transaction list on each property page now stop at today; upcoming
+  stays still show on the property calendar and arrive in the figures on
+  their check-in date.
+
 ## [1.103.1] - 2026-12-30
 
 ### Fixed
@@ -4345,7 +4360,8 @@ today rather than reconstructing that history.
 - Audit log recording every mutating action, and a communication log recording
   every message sent to a client.
 
-[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.103.1...HEAD
+[Unreleased]: https://github.com/tasiamah/goldstay/compare/v1.103.2...HEAD
+[1.103.2]: https://github.com/tasiamah/goldstay/compare/v1.103.1...v1.103.2
 [1.103.1]: https://github.com/tasiamah/goldstay/compare/v1.103.0...v1.103.1
 [1.103.0]: https://github.com/tasiamah/goldstay/compare/v1.102.0...v1.103.0
 [1.102.0]: https://github.com/tasiamah/goldstay/compare/v1.101.0...v1.102.0

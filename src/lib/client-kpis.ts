@@ -121,6 +121,10 @@ export function summariseTransactionsByCurrency(
   );
 
   for (const tx of txs) {
+    // A stay booked ahead carries transactions dated to its check-in.
+    // Until that date it is not money the owner has earned, and the
+    // 30-day window has no upper bound to keep it out.
+    if (tx.occurredOn > now) continue;
     const sign = tx.direction === "INFLOW" ? 1 : -1;
     const amt = sign * (Number.isFinite(tx.amount) ? tx.amount : 0);
     const summary = ensure(tx.currency);

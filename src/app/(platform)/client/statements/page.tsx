@@ -73,15 +73,16 @@ export default async function ClientStatementsPage({
   // Two queries instead of one because the table needs joined
   // property + tenant rows we don't want to drag through the
   // dropdown bucketer.
-  const horizon = monthsAgo(new Date(), DROPDOWN_HORIZON_MONTHS);
-  const tableWhere = buildWhere(client.id, requested, propertyId);
+  const now = new Date();
+  const horizon = monthsAgo(now, DROPDOWN_HORIZON_MONTHS);
+  const tableWhere = buildWhere(client.id, requested, propertyId, now);
 
   const [headers, properties, transactions, total] = await Promise.all([
     prisma.transaction.findMany({
       where: {
         archivedAt: null,
         property: { clientId: client.id },
-        occurredOn: { gte: horizon },
+        occurredOn: { gte: horizon, lte: now },
         // Settling a balance is not earning or spending. See
         // lib/transactions/settlement.
         ...EXCLUDE_SETTLEMENTS,
@@ -616,6 +617,7 @@ function buildWhere(
   clientId: string,
   period: Period | null,
   propertyId: string | undefined,
+  now: Date,
 ): Prisma.TransactionWhereInput {
   const where: Prisma.TransactionWhereInput = {
     // Archived transactions are deleted as far as the client is
@@ -630,10 +632,14 @@ function buildWhere(
     // settlements out of the arithmetic.
     ...EXCLUDE_SETTLEMENTS,
   };
+  // A stay booked ahead carries transactions dated to its check-in, and
+  // until then it is neither earned nor on any statement sent so far.
   if (period) {
     const start = new Date(Date.UTC(period.year, period.month - 1, 1));
     const end = new Date(Date.UTC(period.year, period.month, 1));
-    where.occurredOn = { gte: start, lt: end };
+    where.occurredOn = { gte: start, lt: end, lte: now };
+  } else {
+    where.occurredOn = { lte: now };
   }
   return where;
 }
